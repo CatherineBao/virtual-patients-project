@@ -1,0 +1,21 @@
+# ── Secrets & environment ──────────────────────────────────────
+**/.env
+**/config.js
+!**/config.example.js
+!**/.env.example
+
+# ── Dependencies ───────────────────────────────────────────────
+**/node_modules/
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# ── macOS ──────────────────────────────────────────────────────
+.DS_Store
+__MACOSX/
+
+# ── Firebase (removed, kept here to prevent re-adding) ────────
+.firebaserc
+firebase.json
+.firebase/

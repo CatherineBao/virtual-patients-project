@@ -1,0 +1,35 @@
+services:
+
+  # ── Frontend (Static Site) ─────────────────────────────────────
+  - type: web
+    name: virtual-patients-frontend
+    runtime: static
+    rootDir: virtual-patients
+    buildCommand: echo "const BACKEND_URL = '${BACKEND_API_URL}';" > js/config.js
+    staticPublishPath: .
+    envVars:
+      - key: BACKEND_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  # ── Backend (Express API) ──────────────────────────────────────
+  - type: web
+    name: mindbridge-backend
+    runtime: node
+    rootDir: mindbridge-backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

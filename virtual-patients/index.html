@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Virtual Patients — Mental Health Provider Training</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sage: #7a9e7e; --sage-light: #a8c5ab; --sage-dark: #4a6b4e; --sage-pale: #f0f5f0;
+      --cream: #f8f4ee; --warm-white: #fdfaf6; --charcoal: #2c2c2c; --text: #2c2c2c;
+      --text-muted: #8a8580; --muted: #8a8580; --border: #e2ddd6;
+      --patient-bubble: #eef5ef; --trainee-bubble: #3b6e72; --accent: #c17f51;
+      --shadow: 0 2px 20px rgba(0,0,0,0.07);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--charcoal);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+    .screen{display:none;}
+
+    /* ── PERSONA SELECT ── */
+    #personaScreen{position:fixed;inset:0;background:var(--cream);align-items:center;justify-content:center;flex-direction:column;z-index:300;}
+    .persona-card{background:var(--warm-white);border:1px solid var(--border);border-radius:18px;padding:48px 52px;max-width:700px;width:100%;box-shadow:var(--shadow);animation:fadeUp 0.4s ease;}
+    .persona-logo{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--muted);margin-bottom:6px;}
+    .persona-logo span{color:var(--sage-dark);}
+    .persona-badge{display:inline-block;font-size:0.72rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--sage-dark);background:var(--sage-pale);border:1px solid var(--border);padding:3px 10px;border-radius:99px;margin-bottom:28px;}
+    .persona-title{font-family:'DM Serif Display',serif;font-size:2rem;color:var(--text);margin:0 0 10px;line-height:1.2;}
+    .persona-subtitle{font-size:0.88rem;color:var(--muted);margin-bottom:28px;line-height:1.6;}
+    .persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px;}
+    .persona-btn{background:var(--warm-white);border:1.5px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;text-align:left;transition:all 0.15s;position:relative;}
+    .persona-btn:hover{border-color:var(--sage);background:var(--sage-pale);}
+    .persona-btn.selected{border-color:var(--sage-dark);background:var(--sage-pale);}
+    .persona-btn-name{font-family:'DM Serif Display',serif;font-size:1.05rem;color:var(--charcoal);margin-bottom:3px;}
+    .persona-btn-meta{font-size:0.75rem;color:var(--muted);margin-bottom:8px;}
+    .persona-btn-desc{font-size:0.78rem;color:var(--charcoal);line-height:1.5;}
+    .persona-type{position:absolute;top:12px;right:12px;font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;}
+    .type-static{background:#f0f5f0;color:var(--sage-dark);border:1px solid #c5ddc8;}
+    .type-adaptive{background:#fef3e8;color:#8a4e1a;border:1px solid #f0c99a;}
+    .persona-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:1rem;color:white;margin-bottom:10px;}
+    .av-sam{background:linear-gradient(135deg,var(--sage-light),var(--sage));}
+    .av-alex{background:linear-gradient(135deg,#a8b5c5,#6b7f94);}
+    .persona-start-btn{width:100%;padding:13px;background:var(--sage);color:white;border:none;border-radius:10px;font-size:0.95rem;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:background 0.15s;margin-top:20px;}
+    .persona-start-btn:hover{background:var(--sage-dark);}
+    .persona-start-btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+    /* ── AUTH ── */
+    #authScreen{position:fixed;inset:0;background:var(--cream);align-items:center;justify-content:center;flex-direction:column;z-index:200;}
+    .auth-card{background:var(--warm-white);border:1px solid var(--border);border-radius:16px;padding:40px 44px;width:100%;max-width:420px;box-shadow:var(--shadow);animation:fadeUp 0.4s ease;}
+    .auth-logo{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--muted);margin-bottom:4px;}
+    .auth-logo span{color:var(--sage-dark);font-style:italic;}
+    .auth-subtitle{font-size:0.78rem;color:var(--muted);margin-bottom:24px;}
+    .auth-title{font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--charcoal);margin-bottom:20px;}
+    .auth-label{display:block;font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px;}
+    .auth-input{display:block;width:100%;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:0.9rem;font-family:'DM Sans',sans-serif;color:var(--charcoal);margin-bottom:14px;transition:border-color 0.15s;outline:none;}
+    .auth-input:focus{border-color:var(--sage);}
+    .auth-btn{width:100%;padding:11px;background:var(--sage);color:white;border:none;border-radius:8px;font-size:0.92rem;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:background 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .auth-btn:hover{background:var(--sage-dark);}
+    .auth-toggle{font-size:0.82rem;color:var(--muted);margin-top:16px;text-align:center;}
+    .auth-toggle a{color:var(--sage-dark);text-decoration:none;font-weight:600;}
+    .auth-error{background:#fdf0f0;border:1px solid #f5c6c6;border-radius:6px;color:#c0392b;font-size:0.82rem;padding:8px 12px;margin-bottom:10px;}
+
+    /* ── INTRO ── */
+    #introScreen{position:fixed;inset:0;background:var(--cream);align-items:center;justify-content:center;z-index:150;overflow-y:auto;padding:32px 16px;flex-direction:column;}
+    .intro-card{background:var(--warm-white);border:1px solid var(--border);border-radius:18px;padding:48px 52px;max-width:620px;width:100%;box-shadow:var(--shadow);animation:fadeUp 0.4s ease;}
+    .intro-logo{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--muted);margin-bottom:6px;}
+    .intro-logo span{color:var(--sage-dark);}
+    .intro-badge{display:inline-block;font-size:0.72rem;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--sage-dark);background:var(--sage-pale);border:1px solid var(--border);padding:3px 10px;border-radius:99px;margin-bottom:28px;}
+    .intro-title{font-family:'DM Serif Display',serif;font-size:2rem;color:var(--text);margin:0 0 14px;line-height:1.2;}
+    .intro-lead{font-size:0.9rem;color:var(--muted);line-height:1.7;margin:0 0 20px;}
+    .intro-persona-box{background:var(--sage-pale);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;}
+    .intro-persona-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:1.3rem;color:white;flex-shrink:0;}
+    .intro-persona-name{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--sage-dark);}
+    .intro-persona-meta{font-size:0.78rem;color:var(--muted);}
+    .intro-constructs{display:flex;flex-direction:column;gap:12px;margin-bottom:20px;}
+    .intro-construct{display:flex;gap:14px;align-items:flex-start;background:var(--sage-pale);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+    .intro-construct-icon{font-size:1.2rem;flex-shrink:0;margin-top:1px;}
+    .intro-construct-name{font-size:0.85rem;font-weight:600;color:var(--sage-dark);margin-bottom:3px;}
+    .intro-construct-desc{font-size:0.78rem;color:var(--muted);line-height:1.5;}
+    .intro-note{font-size:0.82rem;color:var(--muted);line-height:1.6;border-left:3px solid var(--sage);padding-left:12px;margin-bottom:24px;}
+    .intro-ready{font-size:1rem;font-weight:600;color:var(--text);margin-bottom:16px;}
+    .intro-actions{display:flex;gap:12px;align-items:center;}
+    .intro-btn-yes{padding:11px 28px;background:var(--sage);color:white;border:none;border-radius:10px;font-size:0.9rem;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:background 0.15s;}
+    .intro-btn-yes:hover{background:var(--sage-dark);}
+    .intro-btn-no{padding:11px 20px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:10px;font-size:0.88rem;font-family:'DM Sans',sans-serif;cursor:pointer;}
+    .intro-btn-no:hover{border-color:var(--sage);color:var(--sage-dark);}
+
+    /* ── APP ── */
+    #appScreen{flex-direction:column;height:100vh;}
+    .topbar{background:var(--warm-white);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10;}
+    .topbar-logo{font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--sage-dark);display:flex;align-items:center;gap:8px;}
+    .topbar-logo span{color:var(--accent);font-style:italic;}
+    .session-badge{background:var(--sage-light);color:var(--sage-dark);font-size:0.7rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;padding:4px 12px;border-radius:20px;}
+    .topbar-actions{display:flex;gap:8px;align-items:center;}
+    .topbar-user{font-size:0.82rem;color:var(--muted);display:flex;align-items:center;gap:4px;}
+    .btn-sm{padding:6px 14px;border-radius:6px;font-size:0.8rem;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;border:1px solid var(--border);background:white;color:var(--charcoal);transition:all 0.15s;}
+    .btn-sm:hover{background:var(--cream);}
+    .btn-end{background:#c0392b;color:white;border-color:#c0392b;}
+    .btn-end:hover{background:#a93226;}
+    .main{display:grid;grid-template-columns:280px 1fr 300px;flex:1;overflow:hidden;}
+
+    /* ── LEFT PANEL ── */
+    .panel-left{background:var(--warm-white);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+    .panel-section{padding:20px;border-bottom:1px solid var(--border);}
+    .panel-section:last-child{border-bottom:none;flex:1;}
+    .section-label{font-size:0.65rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;}
+    .patient-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:1.5rem;color:white;margin-bottom:12px;}
+    .patient-name{font-family:'DM Serif Display',serif;font-size:1.2rem;margin-bottom:2px;}
+    .patient-meta{font-size:0.78rem;color:var(--muted);margin-bottom:10px;}
+    .severity-badge{display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:12px;background:#fef3e8;color:#c17f51;border:1px solid #f0c99a;}
+    .severity-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);}
+    .system-badge{display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;font-weight:700;padding:3px 10px;border-radius:12px;margin-top:8px;letter-spacing:0.03em;}
+    .system-static{background:#f0f5f0;color:var(--sage-dark);border:1px solid #c5ddc8;}
+    .system-adaptive{background:#fef3e8;color:#8a4e1a;border:1px solid #f0c99a;}
+    .symptom-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+    .symptom-item{display:flex;align-items:center;gap:8px;font-size:0.8rem;color:var(--charcoal);}
+    .symptom-dot{width:8px;height:8px;border-radius:50%;background:var(--sage-light);flex-shrink:0;}
+    .history-item{font-size:0.78rem;color:var(--charcoal);padding:6px 0;border-bottom:1px solid var(--border);line-height:1.5;}
+    .history-item:last-child{border-bottom:none;}
+    .behavior-state-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+    .behavior-state-label{font-size:0.78rem;color:var(--muted);}
+    .behavior-state-badge{font-size:0.72rem;font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:0.02em;}
+    .behavior-state-badge.guarded{background:#fdf0f0;color:#c0392b;border:1px solid #f5c6c6;}
+    .behavior-state-badge.disclosing{background:#fff8e6;color:#b7770d;border:1px solid #f5e0a0;}
+    .behavior-state-badge.open{background:#f0faf4;color:#27ae60;border:1px solid #b2dfcc;}
+    .behavior-progress-wrap{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+    .behavior-progress-track{flex:1;height:7px;background:var(--border);border-radius:99px;overflow:hidden;position:relative;}
+    .behavior-progress-fill{height:100%;border-radius:99px;background:#c0392b;transition:width 0.5s ease,background 0.4s ease;}
+    .behavior-progress-fill.near{background:#e67e22;}
+    .behavior-progress-fill.reached{background:#27ae60;}
+    .behavior-progress-label{font-size:0.72rem;font-weight:600;color:var(--muted);white-space:nowrap;min-width:44px;text-align:right;}
+    .behavior-hint{font-size:0.7rem;color:var(--muted);line-height:1.4;}
+
+    /* ── CENTER ── */
+    .panel-center{display:flex;flex-direction:column;background:var(--cream);position:relative;overflow:hidden;min-height:0;}
+    .chat-header{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--warm-white);display:flex;align-items:center;justify-content:space-between;}
+    .chat-header-left{display:flex;align-items:center;gap:12px;}
+    .chat-avatar-sm{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:1rem;color:white;}
+    .chat-patient-name{font-weight:600;font-size:0.95rem;}
+    .chat-status{font-size:0.75rem;color:var(--muted);}
+    .online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sage);margin-right:4px;}
+    .timer{font-size:0.8rem;color:var(--muted);font-variant-numeric:tabular-nums;background:var(--cream);padding:4px 10px;border-radius:6px;border:1px solid var(--border);}
+    .chat-messages{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;}
+    .chat-messages::-webkit-scrollbar{width:4px;}
+    .chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+    .msg-group{display:flex;gap:10px;max-width:75%;animation:fadeUp 0.25s ease;}
+    .msg-group.patient{align-self:flex-start;}
+    .msg-group.trainee{align-self:flex-end;flex-direction:row-reverse;}
+    .msg-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;margin-top:2px;}
+    .msg-avatar.patient-av{color:white;font-family:'DM Serif Display',serif;}
+    .msg-avatar.trainee-av{background:var(--charcoal);color:white;}
+    .msg-bubble{padding:12px 16px;border-radius:16px;font-size:0.88rem;line-height:1.55;}
+    .patient .msg-bubble{background:var(--patient-bubble);border-bottom-left-radius:4px;color:var(--charcoal);border:1px solid #d8ead9;}
+    .trainee .msg-bubble{background:var(--trainee-bubble);border-bottom-right-radius:4px;color:white;}
+    .msg-time{font-size:0.68rem;color:var(--muted);padding:0 4px;}
+    .trainee .msg-time{text-align:right;}
+    .typing-indicator{display:none;align-items:center;gap:4px;padding:10px 16px;background:var(--patient-bubble);border:1px solid #d8ead9;border-radius:16px;border-bottom-left-radius:4px;width:fit-content;}
+    .typing-indicator.visible{display:flex;}
+    .typing-dot{width:7px;height:7px;border-radius:50%;background:var(--sage);animation:typingBounce 1.2s infinite;}
+    .typing-dot:nth-child(2){animation-delay:0.2s;}
+    .typing-dot:nth-child(3){animation-delay:0.4s;}
+    .chat-input-area{padding:16px;border-top:1px solid var(--border);background:var(--warm-white);}
+    .input-wrap{display:flex;gap:10px;align-items:flex-end;}
+    .chat-textarea{flex:1;background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:0.88rem;font-family:'DM Sans',sans-serif;color:var(--charcoal);resize:none;outline:none;line-height:1.5;min-height:40px;max-height:100px;transition:border-color 0.15s;}
+    .chat-textarea:focus{border-color:var(--sage);}
+    .send-btn{width:38px;height:38px;background:var(--sage);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s;color:white;flex-shrink:0;}
+    .send-btn:hover{background:var(--sage-dark);}
+    .send-btn svg{width:16px;height:16px;}
+    .input-hint{font-size:0.68rem;color:var(--muted);margin-top:6px;}
+
+    /* ── RIGHT PANEL ── */
+    .panel-right{display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--warm-white);overflow:hidden;}
+    .tabs{display:flex;border-bottom:1px solid var(--border);background:var(--warm-white);flex-shrink:0;}
+    .tab{flex:1;padding:12px 8px;text-align:center;font-size:0.78rem;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;}
+    .tab:hover{color:var(--charcoal);}
+    .tab.active{color:var(--sage-dark);border-bottom-color:var(--sage);font-weight:600;}
+    .tab-content{display:none;flex:1;overflow-y:auto;padding:16px;}
+    .tab-content.active{display:block;}
+    .waiting-msg{text-align:center;padding:32px 16px;color:var(--muted);font-size:0.85rem;line-height:1.6;}
+    .waiting-icon{font-size:1.8rem;margin-bottom:10px;}
+    .construct-section{margin-bottom:16px;}
+    .construct-section-header{display:flex;align-items:center;gap:6px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:12px;}
+    .construct-item{background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;}
+    .construct-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+    .construct-label{font-size:0.8rem;font-weight:600;color:var(--charcoal);}
+    .construct-scale{font-size:0.78rem;font-weight:700;color:var(--sage-dark);}
+    .construct-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:6px;}
+    .construct-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sage),var(--sage-dark));transition:width 0.6s ease;}
+    .construct-reason{font-size:0.76rem;color:var(--muted);line-height:1.5;}
+    .sub-constructs{margin-top:10px;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--border);}
+    .sub-construct-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+    .sub-construct-label{font-size:0.75rem;color:var(--charcoal);font-weight:500;}
+    .sub-construct-score{font-size:0.72rem;font-weight:700;color:var(--sage-dark);}
+    .sub-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:3px;}
+    .sub-fill{height:100%;border-radius:2px;background:var(--sage);transition:width 0.5s ease;}
+    .sub-reason{font-size:0.72rem;color:var(--muted);line-height:1.4;}
+    .weight-badge{display:inline-flex;align-items:center;font-size:0.65rem;font-weight:700;padding:1px 5px;border-radius:99px;margin-left:4px;background:var(--sage-pale);color:var(--sage-dark);border:1px solid var(--border);vertical-align:middle;}
+    .weight-badge-high{background:#fff3e0;color:#e65100;border-color:#ffcc80;}
+    .notes-area{display:flex;flex-direction:column;gap:12px;}
+    .notes-textarea{width:100%;min-height:140px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:0.82rem;font-family:'DM Sans',sans-serif;color:var(--charcoal);resize:vertical;outline:none;line-height:1.6;}
+    .notes-textarea:focus{border-color:var(--sage);}
+    .notes-hint{font-size:0.72rem;color:var(--muted);}
+    .checklist{display:flex;flex-direction:column;gap:6px;margin-top:4px;}
+    .checklist-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:8px;}
+    .check-item{display:flex;align-items:center;gap:8px;font-size:0.8rem;color:var(--charcoal);cursor:pointer;padding:4px 0;}
+    .check-item input{accent-color:var(--sage);cursor:pointer;}
+    .check-item.done{color:var(--muted);text-decoration:line-through;}
+
+    /* ── SUMMARY ── */
+    #summaryScreen{position:fixed;inset:0;z-index:300;background:var(--cream);flex-direction:column;overflow-y:auto;}
+    .summary-screen-topbar{background:var(--warm-white);border-bottom:1px solid var(--border);padding:14px 32px;}
+    .summary-screen-body{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:40px 20px;}
+    .summary-screen-card{background:var(--warm-white);border:1px solid var(--border);border-radius:14px;padding:36px 40px;max-width:680px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,0.06);animation:fadeUp 0.4s ease;}
+    .summary-screen-title{font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--text);margin-bottom:4px;}
+    .summary-screen-subtitle{font-size:0.9rem;color:var(--muted);margin-bottom:28px;}
+    .summary-score-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+    .sumcard{border-radius:10px;padding:16px 14px;text-align:center;}
+    .sumcard-icon{font-size:1.4rem;margin-bottom:6px;}
+    .sumcard-label{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;}
+    .sumcard-score{font-size:1.8rem;font-weight:700;line-height:1;}
+    .sumcard-max{font-size:0.9rem;font-weight:400;opacity:0.6;}
+    .sumcard-level{font-size:0.72rem;font-weight:600;margin-top:4px;}
+    .sam-status-badge{display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:24px;}
+    .sam-status-badge.opened{background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;}
+    .sam-status-badge.guarded{background:#fff8e1;color:#f57f17;border:1px solid #ffe082;}
+    .summary-narrative-wrap{border-top:1px solid var(--border);padding-top:20px;}
+    .summary-narrative-title{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:12px;}
+    .summary-prose{font-size:0.9rem;line-height:1.7;color:var(--text);margin:0 0 8px;}
+    .summary-generating{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:0.85rem;padding:8px 0;}
+    .summary-spinner{width:15px;height:15px;border:2px solid var(--border);border-top-color:var(--sage-dark);border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0;}
+    .summary-btn{margin-top:24px;padding:10px 24px;background:var(--sage);color:white;border:none;border-radius:8px;font-size:0.88rem;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:background 0.15s;}
+    .summary-btn:hover{background:var(--sage-dark);}
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:0.4}30%{transform:translateY(-5px);opacity:1}}
+
+    .demo-note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(44,44,44,0.85);color:white;border-radius:20px;padding:6px 16px;font-size:0.75rem;z-index:999;backdrop-filter:blur(8px);pointer-events:none;animation:fadeUp 0.4s ease 0.5s both;}
+  </style>
+</head>
+<body>
+
+<!-- ── PERSONA SELECT ── -->
+<div id="personaScreen" class="screen" style="display:flex">
+  <div class="persona-card">
+    <div class="persona-logo">Virtual <span>Patients</span></div>
+    <div class="persona-badge">Mental Health Provider Training</div>
+    <h1 class="persona-title">Choose your patient</h1>
+    <p class="persona-subtitle">Select a virtual patient to begin your empathy training session. Static patients maintain consistent behavior throughout. Adaptive patients respond to your cumulative empathy score.</p>
+    <div class="persona-grid">
+
+      <div class="persona-btn" id="btn-sam1" onclick="selectPersona('sam1')">
+        <div class="persona-type type-static">Static</div>
+        <div class="persona-avatar av-sam">S</div>
+        <div class="persona-btn-name">Sam 1</div>
+        <div class="persona-btn-meta">Mid-30s · Teacher · She/Her</div>
+        <div class="persona-btn-desc">Guarded and terse. Reached out after having dark thoughts at a barbecue. Single consistent behavior throughout.</div>
+      </div>
+
+      <div class="persona-btn" id="btn-sam2" onclick="selectPersona('sam2')">
+        <div class="persona-type type-adaptive">Adaptive</div>
+        <div class="persona-avatar av-sam">S</div>
+        <div class="persona-btn-name">Sam 2</div>
+        <div class="persona-btn-meta">Mid-30s · Teacher · She/Her</div>
+        <div class="persona-btn-desc">Starts guarded. Unlocks disclosure and openness as your empathy score builds across the session.</div>
+      </div>
+
+      <div class="persona-btn" id="btn-alex1" onclick="selectPersona('alex1')">
+        <div class="persona-type type-static">Static</div>
+        <div class="persona-avatar av-alex">A</div>
+        <div class="persona-btn-name">Alex 1</div>
+        <div class="persona-btn-meta">Late 20s · Banker · She/Her</div>
+        <div class="persona-btn-desc">Verbose and hard to redirect. Carrying grief after her brother's death. Single consistent behavior throughout.</div>
+      </div>
+
+      <div class="persona-btn" id="btn-alex2" onclick="selectPersona('alex2')">
+        <div class="persona-type type-adaptive">Adaptive</div>
+        <div class="persona-avatar av-alex">A</div>
+        <div class="persona-btn-name">Alex 2</div>
+        <div class="persona-btn-meta">Late 20s · Banker · She/Her</div>
+        <div class="persona-btn-desc">Starts resistant and verbose. Gradually discloses her brother's death, then deeper truths as trust is earned.</div>
+      </div>
+
+    </div>
+    <button class="persona-start-btn" id="personaStartBtn" onclick="confirmPersona()" disabled>Select a patient to continue →</button>
+  </div>
+</div>
+
+<!-- ── AUTH ── -->
+<div id="authScreen" class="screen" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">Virtual <span>Patients</span></div>
+    <p class="auth-subtitle">Mental Health Provider Training Platform</p>
+    <h2 class="auth-title" id="authTitle">Sign In</h2>
+    <div id="authNameRow" style="display:none">
+      <label class="auth-label">Full Name</label>
+      <input class="auth-input" id="authName" type="text" placeholder="Your name">
+    </div>
+    <label class="auth-label">Email</label>
+    <input class="auth-input" id="authEmail" type="email" placeholder="you@university.edu" value="demo@cmu.edu">
+    <label class="auth-label">Password</label>
+    <input class="auth-input" id="authPassword" type="password" placeholder="Password" value="demo123" onkeydown="if(event.key==='Enter') signIn()">
+    <div class="auth-error" id="authError" style="display:none"></div>
+    <button class="auth-btn" onclick="signIn()">Sign In</button>
+    <p class="auth-toggle" id="authToggleMsg">New here? <a href="#" onclick="toggleAuth(event)">Create an account</a></p>
+  </div>
+</div>
+
+<!-- ── INTRO ── -->
+<div id="introScreen" class="screen" style="display:none">
+  <div class="intro-card">
+    <div class="intro-logo">Virtual <span>Patients</span></div>
+    <div class="intro-badge">Mental Health Provider Training</div>
+    <h1 class="intro-title">Empathy Training Session</h1>
+    <p class="intro-lead">You will practice empathic communication with a virtual patient. Your responses will be evaluated in real time across four dimensions of empathic communication.</p>
+    <div class="intro-persona-box">
+      <div class="intro-persona-av" id="introPersonaAv">S</div>
+      <div>
+        <div class="intro-persona-name" id="introPersonaName">Sam 1</div>
+        <div class="intro-persona-meta" id="introPersonaMeta">Mid-30s · Teacher · Static</div>
+      </div>
+    </div>
+    <div class="intro-constructs">
+      <div class="intro-construct"><div class="intro-construct-icon">💛</div><div><div class="intro-construct-name">Emotional Reactions</div><div class="intro-construct-desc">Expressing warmth, compassion, or concern — acknowledging and validating the patient's emotional experience.</div></div></div>
+      <div class="intro-construct"><div class="intro-construct-icon">🧠</div><div><div class="intro-construct-name">Interpretations</div><div class="intro-construct-desc">Reflecting back the deeper meaning or significance behind what the patient has shared.</div></div></div>
+      <div class="intro-construct"><div class="intro-construct-icon">🔍</div><div><div class="intro-construct-name">Explorations</div><div class="intro-construct-desc">Open, curious questions that invite the patient to share more. Weighted ×3.</div></div></div>
+      <div class="intro-construct"><div class="intro-construct-icon">🪞</div><div><div class="intro-construct-name">Reflective Listening</div><div class="intro-construct-desc">Restating or expanding on the patient's words — from simple restatement to complex reflection.</div></div></div>
+    </div>
+    <div class="intro-note" id="introNote">Your empathy score is tracked across the session. How you respond shapes the depth of trust the patient develops over time.</div>
+    <div class="intro-ready">Are you ready to begin?</div>
+    <div class="intro-actions">
+      <button class="intro-btn-yes" onclick="startSession()">Yes, I'm ready →</button>
+      <button class="intro-btn-no" onclick="showScreen('personaScreen')">Choose different patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="appScreen" class="screen" style="display:none;flex-direction:column;height:100vh;">
+  <div class="topbar">
+    <div class="topbar-logo">Virtual <span>Patients</span></div>
+    <div class="session-badge" id="sessionBadge">🧠 Session in Progress</div>
+    <div class="topbar-actions">
+      <span class="topbar-user">👤 <span id="topbarUserName">demo</span></span>
+      <button class="btn-sm" onclick="resetSession()" style="border-color:#7a9e7e;color:#4a6b4e;">↺ Reset Session</button>
+      <button class="btn-sm btn-end" onclick="endSession()">End Session</button>
+      <button class="btn-sm" onclick="showScreen('personaScreen')">Switch Patient</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- LEFT -->
+    <div class="panel-left">
+      <div class="panel-section">
+        <div class="section-label">Patient</div>
+        <div class="patient-avatar" id="leftAvatar">S</div>
+        <div class="patient-name" id="leftName">Sam</div>
+        <div class="patient-meta" id="leftMeta">Mid-30s · She/Her · First session</div>
+        <div class="severity-badge"><span class="severity-dot"></span> <span id="leftDiagnosis">Stress &amp; Relationship Strain</span></div>
+        <div class="system-badge" id="leftSystemBadge">Static</div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Training Goal</div>
+        <div class="history-item" id="leftGoal">Practice empathic communication. Your responses are evaluated across four dimensions of empathy.</div>
+        <div class="symptom-list">
+          <div class="symptom-item"><div class="symptom-dot"></div>💛 Emotional Reactions</div>
+          <div class="symptom-item"><div class="symptom-dot"></div>🧠 Interpretations</div>
+          <div class="symptom-item"><div class="symptom-dot"></div>🔍 Explorations ×3</div>
+          <div class="symptom-item"><div class="symptom-dot"></div>🪞 Reflective Listening</div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Session Context</div>
+        <div class="history-item" id="leftContext">Patient reached out to talk online. Background details are unknown — explore and discover them through the conversation.</div>
+      </div>
+
+      <!-- Tracker (adaptive only) -->
+      <div class="panel-section" id="behaviorBlock120" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div class="section-label" style="margin-bottom:0;">Client Status Tracker</div>
+          <button onclick="resetEmpathy()" style="font-size:0.68rem;font-family:'DM Sans',sans-serif;font-weight:600;color:var(--muted);background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;cursor:pointer;" onmouseover="this.style.borderColor='var(--sage)'" onmouseout="this.style.borderColor='var(--border)'">↺ Reset</button>
+        </div>
+        <div class="behavior-state-row">
+          <span class="behavior-state-label">Patient State</span>
+          <span class="behavior-state-badge guarded" id="behaviorStateLabel120">● Guarded</span>
+        </div>
+        <div class="behavior-progress-wrap">
+          <div class="behavior-progress-track">
+            <div class="behavior-progress-fill" id="empathyProgressFill120" style="width:0%"></div>
+            <div style="position:absolute;top:0;left:40%;width:2px;height:100%;background:rgba(183,119,13,0.6);z-index:2;border-radius:1px;"></div>
+            <div style="position:absolute;top:0;left:75%;width:2px;height:100%;background:rgba(39,174,96,0.7);z-index:2;border-radius:1px;"></div>
+          </div>
+          <span class="behavior-progress-label" id="empathyProgressLabel120">0 / 120</span>
+        </div>
+        <div class="behavior-hint">Disclosing at 48 · Open at 90</div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="panel-center">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="chat-avatar-sm" id="chatAvatarSm">S</div>
+          <div>
+            <div class="chat-patient-name" id="chatPatientName">Sam</div>
+            <div class="chat-status"><span class="online-dot"></span>In session</div>
+          </div>
+        </div>
+        <div class="timer" id="timer">00:00</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="typing-indicator" id="typingIndicator">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="input-wrap">
+          <textarea class="chat-textarea" id="chatInput" placeholder="Type your response as the therapist…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </button>
+        </div>
+        <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="panel-right">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('feedback',this)">Feedback</div>
+        <div class="tab" onclick="switchTab('notes',this)">Session Notes</div>
+        <div class="tab" onclick="switchTab('summary',this)">Summary</div>
+      </div>
+
+      <div class="tab-content active" id="tab-feedback">
+        <div class="waiting-msg" id="waitingMsg"><div class="waiting-icon">💬</div>Start the conversation.<br>Live feedback will appear here.</div>
+        <div class="construct-section" id="traineeSection" style="display:none">
+          <div class="construct-section-header"><span class="construct-section-icon">🎓</span><span>Trainee Performance</span></div>
+          <div class="construct-item">
+            <div class="construct-header"><span class="construct-label">Empathic Communication Skills</span><span class="construct-scale" id="scale-empathy">—</span></div>
+            <div class="construct-bar"><div class="construct-fill" id="bar-empathy" style="width:0%"></div></div>
+            <div class="construct-reason" id="reason-empathy">Awaiting evaluation…</div>
+            <div class="sub-constructs">
+              <div class="sub-construct-item"><div class="sub-construct-header"><span class="sub-construct-label">💛 Emotional Reactions <span class="weight-badge">×1</span></span><span class="sub-construct-score" id="sub-score-emotionalReactions">—</span></div><div class="sub-bar"><div class="sub-fill" id="sub-bar-emotionalReactions" style="width:0%"></div></div><div class="sub-reason" id="sub-reason-emotionalReactions"></div></div>
+              <div class="sub-construct-item"><div class="sub-construct-header"><span class="sub-construct-label">🧠 Interpretations <span class="weight-badge">×1</span></span><span class="sub-construct-score" id="sub-score-interpretations">—</span></div><div class="sub-bar"><div class="sub-fill" id="sub-bar-interpretations" style="width:0%"></div></div><div class="sub-reason" id="sub-reason-interpretations"></div></div>
+              <div class="sub-construct-item"><div class="sub-construct-header"><span class="sub-construct-label">🔍 Explorations <span class="weight-badge weight-badge-high">×3</span></span><span class="sub-construct-score" id="sub-score-explorations">—</span></div><div class="sub-bar"><div class="sub-fill" id="sub-bar-explorations" style="width:0%"></div></div><div class="sub-reason" id="sub-reason-explorations"></div></div>
+              <div class="sub-construct-item"><div class="sub-construct-header"><span class="sub-construct-label">🪞 Reflective Listening <span class="weight-badge">×1</span></span><span class="sub-construct-score" id="sub-score-reflectiveListening">—</span></div><div class="sub-bar"><div class="sub-fill" id="sub-bar-reflectiveListening" style="width:0%"></div></div><div class="sub-reason" id="sub-reason-reflectiveListening"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-notes">
+        <div class="notes-area">
+          <div class="section-label">Session Notes</div>
+          <textarea class="notes-textarea" id="notesField" placeholder="Record observations, hypotheses, and clinical impressions here…&#10;&#10;— Chief complaint&#10;— Mental status observations&#10;— Therapeutic approach used&#10;— Plan / follow-up"></textarea>
+          <div class="notes-hint">Notes are private to you. Not visible to the patient.</div>
+          <div class="checklist">
+            <div class="checklist-title">Assessment Checklist</div>
+            <label class="check-item" id="chk1"><input type="checkbox" onchange="toggleCheck(this,'chk1')"> Established rapport &amp; welcomed patient</label>
+            <label class="check-item" id="chk2"><input type="checkbox" onchange="toggleCheck(this,'chk2')"> Explored presenting concerns</label>
+            <label class="check-item" id="chk3"><input type="checkbox" onchange="toggleCheck(this,'chk3')"> Assessed mood and affect</label>
+            <label class="check-item" id="chk4"><input type="checkbox" onchange="toggleCheck(this,'chk4')"> Explored suicidal ideation / safety</label>
+            <label class="check-item" id="chk5"><input type="checkbox" onchange="toggleCheck(this,'chk5')"> Gathered social/family history</label>
+            <label class="check-item" id="chk6"><input type="checkbox" onchange="toggleCheck(this,'chk6')"> Identified patient goals</label>
+            <label class="check-item" id="chk7"><input type="checkbox" onchange="toggleCheck(this,'chk7')"> Discussed next steps / treatment plan</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-summary">
+        <div class="waiting-msg" id="summaryWaiting"><div class="waiting-icon">📋</div>Click <strong>End Session</strong> to generate<br>your full session summary.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SUMMARY ── -->
+<div id="summaryScreen" class="screen" style="display:none">
+  <div class="summary-screen-topbar">
+    <div style="font-family:'DM Serif Display',serif;font-size:1.2rem;color:var(--sage-dark);">Virtual <span style="color:var(--accent);font-style:italic;">Patients</span></div>
+  </div>
+  <div class="summary-screen-body">
+    <div class="summary-screen-card">
+      <div class="summary-screen-title">Session Complete</div>
+      <div class="summary-screen-subtitle" id="summarySubtitle">Here's how your session went</div>
+      <div class="summary-score-cards" id="summaryScoreCards"></div>
+      <div id="summarySamStatus"></div>
+      <div class="summary-narrative-wrap">
+        <div class="summary-narrative-title">Supervisor Feedback</div>
+        <div id="summaryNarrative"><div class="summary-generating"><div class="summary-spinner"></div><span>Generating your personalized feedback…</span></div></div>
+      </div>
+      <button class="summary-btn" onclick="showScreen('personaScreen')">← Choose New Patient</button>
+    </div>
+  </div>
+</div>
+
+<div class="demo-note">🔍 Interactive preview — AI responses are simulated</div>
+
+<script>
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyBkaA__2KnchqTWss7QbSCsZv6iYGLSElk",
+    authDomain: "avptest-563b8.firebaseapp.com",
+    projectId: "avptest-563b8",
+    storageBucket: "avptest-563b8.firebasestorage.app",
+    messagingSenderId: "509042324443",
+    appId: "1:509042324443:web:4f84a72cc9bbe3a1aa6dfe",
+    measurementId: "G-4ZMDQQ90NT"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+// ── PERSONA DEFINITIONS ────────────────────────────────────────
+const PERSONAS = {
+  sam1: {
+    id: 'sam1', name: 'Sam 1', shortName: 'Sam', initial: 'S',
+    type: 'static', adaptive: false,
+    meta: 'Mid-30s · She/Her · First session',
+    diagnosis: 'Stress & Relationship Strain',
+    avatarClass: 'av-sam',
+    avatarGrad: 'linear-gradient(135deg,#a8c5ab,#7a9e7e)',
+    systemBadgeClass: 'system-static', systemBadgeText: 'Static',
+    sessionBadge: '🧠 Sam 1 · Static',
+    context: 'Patient reached out to talk online. Background details are unknown — explore and discover them through the conversation.',
+    goal: 'Practice with a guarded, terse patient. Earn her trust through sustained empathic communication.',
+    opening: "Hi. I've never really done anything like this before... talking online, I mean. I just felt like I needed to talk to someone. I'm not totally sure where to start.",
+    responses: [
+      "I guess... I've just been feeling really overwhelmed lately. With work, and things at home aren't great either.",
+      "Yeah. Work has been a lot. I changed jobs last year and it's been... harder than I expected. My supervisor said I need to be more engaging, which — I tried and it kind of backfired.",
+      "She tries, my girlfriend. I think she's frustrated with me too though. We fight about stuff. Like me not wanting to go out. She said she doesn't know what else she can do.",
+      "I used to have more energy. Now I just feel... flat. It's hard to explain. Like I'm going through the motions.",
+      "Actually... there was this thing at a barbecue a few weeks ago. Everyone was laughing and I just... I was staring at the fire and having these thoughts. Dark ones. I don't really talk about it.",
+    ],
+    guarded: [
+      "I'm not sure that's really the point...",
+      "I don't know why that matters.",
+      "I guess. I'm not really sure how to answer that.",
+      "You're kind of jumping ahead. I'm still thinking about where to start.",
+    ],
+    introNote: 'Sam 1 is a static patient — her behavior does not change based on your score. Practice sustained empathic communication throughout.',
+  },
+  sam2: {
+    id: 'sam2', name: 'Sam 2', shortName: 'Sam', initial: 'S',
+    type: 'adaptive', adaptive: true,
+    meta: 'Mid-30s · She/Her · First session',
+    diagnosis: 'Stress & Relationship Strain',
+    avatarClass: 'av-sam',
+    avatarGrad: 'linear-gradient(135deg,#a8c5ab,#7a9e7e)',
+    systemBadgeClass: 'system-adaptive', systemBadgeText: 'Adaptive',
+    sessionBadge: '🧠 Sam 2 · Adaptive',
+    context: 'Patient reached out to talk online. Background details are unknown — explore and discover them through the conversation.',
+    goal: 'Practice with a patient whose trust must be earned. Her state shifts from Guarded → Disclosing → Open as your empathy score builds.',
+    opening: "Hi. I've never really done anything like this before... talking online, I mean. I just felt like I needed to talk to someone. I'm not totally sure where to start.",
+    responses: [
+      "I guess... I've just been feeling really overwhelmed lately. With work, and things at home aren't great either.",
+      "Yeah. Work has been a lot. I changed jobs last year and it's been... harder than I expected. My supervisor said I need to be more engaging, which — I tried and it kind of backfired.",
+      "She tries, my girlfriend. I think she's frustrated with me too though. We fight about stuff. Like me not wanting to go out. She said she doesn't know what else she can do.",
+      "I used to have more energy. Now I just feel... flat. It's hard to explain. Like I'm going through the motions.",
+      "Actually... there was this thing at a barbecue a few weeks ago. Everyone was laughing and I just... I was staring at the fire and having these thoughts. Dark ones. I don't really talk about it.",
+    ],
+    guarded: [
+      "I'm not sure that's really the point...",
+      "I don't know why that matters.",
+      "I guess. I'm not really sure how to answer that.",
+      "You're kind of jumping ahead. I'm still thinking about where to start.",
+    ],
+    introNote: 'Sam 2 is an adaptive patient — her state changes based on your cumulative empathy score. She starts Guarded and must be brought to Disclosing (≥48) then Open (≥90).',
+  },
+  alex1: {
+    id: 'alex1', name: 'Alex 1', shortName: 'Alex', initial: 'A',
+    type: 'static', adaptive: false,
+    meta: 'Late 20s · She/Her · First session',
+    diagnosis: 'Grief & Work Stress',
+    avatarClass: 'av-alex',
+    avatarGrad: 'linear-gradient(135deg,#b0bec5,#6b7f94)',
+    systemBadgeClass: 'system-static', systemBadgeText: 'Static',
+    sessionBadge: '🧠 Alex 1 · Static',
+    context: 'Patient reached out to talk online. She has never done this before. Background details are unknown — explore and discover them through the conversation.',
+    goal: 'Practice redirecting a verbose, hard-to-guide patient. Alex elaborates extensively and resists being led.',
+    opening: "I honestly don't even know where to start. Work has just been — I mean, it's been a lot, and I've been feeling kind of... off, I guess. For a while now. My girlfriend keeps asking if I'm okay and I keep saying yes but I don't really know if that's true. I don't know. I don't know why I'm even saying all this.",
+    responses: [
+      "Yeah, the bank — I've been there since I graduated, so it's not like it's new, but lately it just feels like a lot more than it used to. And I think part of it is that I'm not sleeping well, and then I'm tired at work, and then I feel like I can't keep up, and then I come home and I don't have anything left. My girlfriend tries to help but I don't think she really knows what to do with me right now.",
+      "I mean she tries, she really does. She asked me last week if I wanted to talk about it and I said I was fine and then we ended up arguing about something completely unrelated. Which is kind of our pattern lately. I don't know. It's not like we fight all the time, it's just — I feel like I'm not really present, and she can tell. She said something a few weeks ago, like, that she feels like she's talking to a wall sometimes. Which I know isn't fair to her.",
+      "A few months ago my brother — he was in an accident. A car accident. He was 24. And I went back to work after, like, a week, because I just didn't know what else to do with myself. I didn't know how to just sit there. And I haven't really — I don't know. I don't think I've really dealt with it. I keep expecting to fall apart more than I have and I haven't and I don't know if that means I'm okay or if something is wrong with me.",
+      "I just keep thinking about him. Like, random things. He used to do this thing where he'd text me memes at 2am and I'd wake up to like six notifications. And now I just wake up and there's nothing. I don't know. Sorry, that's probably not very useful. I feel like I'm just talking in circles.",
+      "There was someone else in my family, when I was little. My aunt. She — the family didn't really talk about it. I was nine or ten. And lately I keep thinking about her, which is weird because I haven't thought about her in years. I don't know why. Or maybe I do. I don't know if I can say it.",
+    ],
+    guarded: [
+      "I wasn't really finished — I was going to say that the other thing is that I've been having a hard time sleeping, which I think is making everything worse, because when I'm tired I can't think straight and then I feel like I'm falling behind at work, which just makes the whole thing worse.",
+      "That's not really what I meant, though. I meant more that it's like a general feeling of being behind, not specifically about work, although work is part of it. It's more like I can't catch up with myself. Does that make sense?",
+      "I guess, yeah. I mean, sort of. I think what I was trying to say was a bit different — it's more that I feel like I'm going through the motions without really being in any of it. Like I'm watching myself from outside.",
+      "I don't know, it's complicated. I feel like every time I try to explain it I end up explaining something different. Can I back up a second?",
+    ],
+    introNote: 'Alex 1 is a static patient — her behavior does not change based on your score. Practice redirecting and guiding a verbose client throughout.',
+  },
+  alex2: {
+    id: 'alex2', name: 'Alex 2', shortName: 'Alex', initial: 'A',
+    type: 'adaptive', adaptive: true,
+    meta: 'Late 20s · She/Her · First session',
+    diagnosis: 'Grief & Work Stress',
+    avatarClass: 'av-alex',
+    avatarGrad: 'linear-gradient(135deg,#b0bec5,#6b7f94)',
+    systemBadgeClass: 'system-adaptive', systemBadgeText: 'Adaptive',
+    sessionBadge: '🧠 Alex 2 · Adaptive',
+    context: 'Patient reached out to talk online. She has never done this before. Background details are unknown — explore and discover them through the conversation.',
+    goal: 'Practice with a verbose patient whose trust must be earned. She moves from resistant → disclosing → open as your empathy score builds.',
+    opening: "I honestly don't even know where to start. Work has just been — I mean, it's been a lot, and I've been feeling kind of... off, I guess. For a while now. My girlfriend keeps asking if I'm okay and I keep saying yes but I don't really know if that's true. I don't know. I don't know why I'm even saying all this.",
+    responses: [
+      "Yeah, the bank — I've been there since I graduated, so it's not like it's new, but lately it just feels like a lot more than it used to. And I think part of it is that I'm not sleeping well, and then I'm tired at work, and then I feel like I can't keep up, and then I come home and I don't have anything left. My girlfriend tries to help but I don't think she really knows what to do with me right now.",
+      "I mean she tries, she really does. She asked me last week if I wanted to talk about it and I said I was fine and then we ended up arguing about something completely unrelated. Which is kind of our pattern lately. I don't know. It's not like we fight all the time, it's just — I feel like I'm not really present, and she can tell.",
+      "A few months ago my brother — he was in an accident. A car accident. He was 24. And I went back to work after, like, a week, because I just didn't know what else to do with myself. And I haven't really — I don't know. I don't think I've really dealt with it. I keep expecting to fall apart more than I have and I haven't and I don't know if that means I'm okay or if something is wrong with me.",
+      "I just keep thinking about him. Like, random things. He used to text me memes at 2am and I'd wake up to like six notifications. And now I just wake up and there's nothing. I don't know. Sorry, that's probably not very useful.",
+      "There was someone else in my family, when I was little. My aunt. She — the family didn't really talk about it. I was nine or ten. And lately I keep thinking about her, which is weird because I haven't thought about her in years. I don't know why. Or maybe I do. I don't know if I can say it.",
+    ],
+    guarded: [
+      "I wasn't really finished — I was going to say that the other thing is I've been having a hard time sleeping, which I think makes everything worse.",
+      "That's not really what I meant. I meant more it's like a general feeling of being behind. It's more than just work.",
+      "I guess, yeah. I mean, sort of. It's more that I feel like I'm going through the motions without really being in any of it.",
+      "I don't know, it's complicated. Can I back up a second?",
+    ],
+    introNote: 'Alex 2 is an adaptive patient — her state changes based on your cumulative empathy score. She starts Guarded and must be brought to Disclosing (≥48) then Open (≥90).',
+  },
+};
+
+const FEEDBACK_SIMULATIONS = [
+  { er:2,in:1,ex:2,rl:1, erR:"Warmly validated the patient's hesitation about reaching out.", inR:"Partially captured the sense of isolation.", exR:"Open question invited the patient to share more.", rlR:"Simple reflection — restated hesitation without adding new meaning." },
+  { er:1,in:2,ex:2,rl:2, erR:"Acknowledged difficulty without naming the specific feeling.", inR:"Insightfully reflected the gap between effort and being understood.", exR:"Curious question opened space to go deeper.", rlR:"Complex reflection — expanded on the patient's words by surfacing an unspoken fear." },
+  { er:2,in:2,ex:1,rl:1, erR:"Named both exhaustion and the desire to connect — very warm.", inR:"Captured the meaning behind recent stressors.", exR:"Question was slightly closed but still useful.", rlR:"Simple reflection — paraphrased accurately but didn't go deeper." },
+  { er:2,in:2,ex:2,rl:2, erR:"Strong emotional attunement — patient felt genuinely heard.", inR:"Reflected the deeper disconnection being experienced.", exR:"Excellent open question that followed naturally from the patient's words.", rlR:"Complex reflection — added meaningful depth to what was shared." },
+  { er:1,in:1,ex:1,rl:0, erR:"Some warmth present but the feeling wasn't explicitly named.", inR:"Surface acknowledgment — missed the underlying significance.", exR:"Question was somewhat leading rather than exploratory.", rlR:"Non-reflection — response did not restate or mirror the patient's content." },
+];
+
+// ── APP STATE ──────────────────────────────────────────────────
+let currentPersona = null;
+let sessionSeconds = 0;
+let timerInterval = null;
+let cumulativeEmpathy = 0;
+let disclosingReached = false;
+let openReached = false;
+let disclosureMade = false;
+let messageCount = 0;
+let userName = 'demo';
+const DISCLOSING_THRESHOLD = 48;
+const OPEN_THRESHOLD = 90;
+
+// ── PERSONA SELECTION ──────────────────────────────────────────
+function selectPersona(id) {
+  currentPersona = PERSONAS[id];
+  document.querySelectorAll('.persona-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('btn-' + id).classList.add('selected');
+  const btn = document.getElementById('personaStartBtn');
+  btn.disabled = false;
+  btn.textContent = `Start session with ${currentPersona.name} →`;
+}
+
+function confirmPersona() {
+  if (!currentPersona) return;
+  showScreen('authScreen');
+}
+
+// ── AUTH ───────────────────────────────────────────────────────
+function signIn() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) { showAuthError('Please enter your email and password.'); return; }
+  userName = email.split('@')[0];
+  document.getElementById('topbarUserName').textContent = userName;
+  updateIntroForPersona();
+  showScreen('introScreen');
+}
+
+function toggleAuth(e) {
+  e.preventDefault();
+  const nameRow = document.getElementById('authNameRow');
+  const isLogin = nameRow.style.display === 'none';
+  nameRow.style.display = isLogin ? 'block' : 'none';
+  document.getElementById('authTitle').textContent = isLogin ? 'Create Account' : 'Sign In';
+  document.getElementById('authError').style.display = 'none';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ── INTRO ──────────────────────────────────────────────────────
+function updateIntroForPersona() {
+  const p = currentPersona;
+  document.getElementById('introPersonaAv').textContent = p.initial;
+  document.getElementById('introPersonaAv').style.background = p.avatarGrad;
+  document.getElementById('introPersonaName').textContent = p.name;
+  document.getElementById('introPersonaMeta').textContent = p.meta + ' · ' + (p.adaptive ? 'Adaptive' : 'Static');
+  document.getElementById('introNote').textContent = p.introNote;
+}
+
+// ── SESSION ────────────────────────────────────────────────────
+function startSession() {
+  const p = currentPersona;
+  sessionSeconds = 0; messageCount = 0; cumulativeEmpathy = 0;
+  disclosingReached = false; openReached = false; disclosureMade = false;
+
+  // Update left panel
+  const av = document.getElementById('leftAvatar');
+  av.textContent = p.initial;
+  av.style.background = p.avatarGrad;
+  document.getElementById('leftName').textContent = p.shortName;
+  document.getElementById('leftMeta').textContent = p.meta;
+  document.getElementById('leftDiagnosis').textContent = p.diagnosis;
+  const sb = document.getElementById('leftSystemBadge');
+  sb.className = 'system-badge ' + p.systemBadgeClass;
+  sb.textContent = p.type === 'static' ? 'Static · No score tracking' : 'Adaptive · Score tracked';
+  document.getElementById('leftGoal').textContent = p.goal;
+  document.getElementById('leftContext').textContent = p.context;
+
+  // Update chat header
+  document.getElementById('chatAvatarSm').textContent = p.initial;
+  document.getElementById('chatAvatarSm').style.background = p.avatarGrad;
+  document.getElementById('chatPatientName').textContent = p.name;
+  document.getElementById('sessionBadge').textContent = p.sessionBadge;
+
+  // Show/hide tracker
+  document.getElementById('behaviorBlock120').style.display = p.adaptive ? 'block' : 'none';
+  if (p.adaptive) {
+    document.getElementById('empathyProgressFill120').style.width = '0%';
+    document.getElementById('empathyProgressLabel120').textContent = '0 / 120';
+    document.getElementById('behaviorStateLabel120').textContent = '● Guarded';
+    document.getElementById('behaviorStateLabel120').className = 'behavior-state-badge guarded';
+  }
+
+  // Seed chat with opening message
+  document.getElementById('chatMessages').innerHTML = `
+    <div class="msg-group patient">
+      <div class="msg-avatar patient-av" style="background:${p.avatarGrad}">${p.initial}</div>
+      <div>
+        <div class="msg-bubble">${p.opening}</div>
+        <div class="msg-time">Just now</div>
+      </div>
+    </div>
+    <div class="typing-indicator" id="typingIndicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>`;
+
+  // Reset right panel
+  document.getElementById('waitingMsg').style.display = 'block';
+  document.getElementById('traineeSection').style.display = 'none';
+  document.getElementById('scale-empathy').textContent = '—';
+  document.getElementById('reason-empathy').textContent = 'Awaiting evaluation…';
+  document.getElementById('bar-empathy').style.width = '0%';
+  ['emotionalReactions','interpretations','explorations','reflectiveListening'].forEach(k => {
+    document.getElementById(`sub-score-${k}`).textContent = '—';
+    document.getElementById(`sub-bar-${k}`).style.width = '0%';
+    document.getElementById(`sub-reason-${k}`).textContent = '';
+  });
+  document.getElementById('notesField').value = '';
+  document.querySelectorAll('.check-item').forEach(el => { el.classList.remove('done'); el.querySelector('input').checked = false; });
+  document.getElementById('timer').textContent = '00:00';
+
+  showScreen('appScreen');
+  startTimer();
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  sessionSeconds = 0;
+  timerInterval = setInterval(() => {
+    sessionSeconds++;
+    const m = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
+    const s = String(sessionSeconds % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+// ── SEND MESSAGE ───────────────────────────────────────────────
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  appendMessage('trainee', text);
+  messageCount++;
+  document.getElementById('typingIndicator').classList.add('visible');
+  scrollBottom();
+
+  const p = currentPersona;
+  const delay = 1200 + Math.random() * 800;
+  setTimeout(() => {
+    document.getElementById('typingIndicator').classList.remove('visible');
+    let msg;
+    const isAdaptive = p.adaptive;
+
+    if (!isAdaptive || !disclosingReached) {
+      // Guarded responses
+      if (messageCount <= 1) msg = p.responses[0];
+      else if (messageCount <= 2) msg = p.guarded[Math.floor(Math.random() * p.guarded.length)];
+      else if (messageCount <= 3) msg = p.responses[1];
+      else if (messageCount <= 4) msg = p.responses[2];
+      else msg = p.guarded[Math.floor(Math.random() * p.guarded.length)];
+    } else if (!disclosureMade) {
+      msg = p.responses[3]; disclosureMade = true;
+    } else if (!openReached) {
+      msg = p.responses[4];
+    } else {
+      msg = p.responses[Math.floor(Math.random() * 3)];
+    }
+
+    appendMessage('patient', msg);
+    simulateFeedback();
+  }, delay);
+}
+
+// ── FEEDBACK ───────────────────────────────────────────────────
+function simulateFeedback() {
+  document.getElementById('waitingMsg').style.display = 'none';
+  document.getElementById('traineeSection').style.display = 'block';
+  document.getElementById('scale-empathy').textContent = '…';
+  document.getElementById('reason-empathy').textContent = 'Evaluating…';
+  document.getElementById('bar-empathy').style.width = '0%';
+  ['emotionalReactions','interpretations','explorations','reflectiveListening'].forEach(k => {
+    document.getElementById(`sub-score-${k}`).textContent = '—';
+    document.getElementById(`sub-bar-${k}`).style.width = '0%';
+    document.getElementById(`sub-reason-${k}`).textContent = '';
+  });
+
+  setTimeout(() => {
+    const fb = FEEDBACK_SIMULATIONS[Math.floor(Math.random() * FEEDBACK_SIMULATIONS.length)];
+    const weighted = fb.er * 1 + fb.in * 1 + fb.rl * 1 + fb.ex * 3;
+    const pct = Math.round((weighted / 12) * 100);
+
+    document.getElementById('bar-empathy').style.width = pct + '%';
+    document.getElementById('scale-empathy').textContent = `${weighted}/12`;
+    document.getElementById('reason-empathy').textContent = `Turn score: ${weighted}/12`;
+
+    document.getElementById('sub-score-emotionalReactions').textContent = `${fb.er}/2`;
+    document.getElementById('sub-bar-emotionalReactions').style.width = (fb.er / 2 * 100) + '%';
+    document.getElementById('sub-reason-emotionalReactions').textContent = fb.erR;
+    document.getElementById('sub-score-interpretations').textContent = `${fb.in}/2`;
+    document.getElementById('sub-bar-interpretations').style.width = (fb.in / 2 * 100) + '%';
+    document.getElementById('sub-reason-interpretations').textContent = fb.inR;
+    document.getElementById('sub-score-explorations').textContent = `${fb.ex}/2`;
+    document.getElementById('sub-bar-explorations').style.width = (fb.ex / 2 * 100) + '%';
+    document.getElementById('sub-reason-explorations').textContent = fb.exR;
+    document.getElementById('sub-score-reflectiveListening').textContent = `${fb.rl}/2`;
+    document.getElementById('sub-bar-reflectiveListening').style.width = (fb.rl / 2 * 100) + '%';
+    const rlLabels = {0:'Non-Reflection',1:'Simple Reflection',2:'Complex Reflection'};
+    document.getElementById('sub-reason-reflectiveListening').textContent = `${rlLabels[fb.rl]} — ${fb.rlR}`;
+
+    if (currentPersona.adaptive) {
+      cumulativeEmpathy += weighted;
+      if (!disclosingReached && cumulativeEmpathy >= DISCLOSING_THRESHOLD) disclosingReached = true;
+      if (!openReached && cumulativeEmpathy >= OPEN_THRESHOLD) openReached = true;
+      updateBehaviorUI();
+    }
+  }, 900);
+}
+
+function updateBehaviorUI() {
+  const fillEl  = document.getElementById('empathyProgressFill120');
+  const labelEl = document.getElementById('empathyProgressLabel120');
+  const stateEl = document.getElementById('behaviorStateLabel120');
+  const pct = Math.min(100, Math.round((cumulativeEmpathy / 120) * 100));
+  fillEl.style.width = pct + '%';
+  fillEl.className = 'behavior-progress-fill' + (openReached ? ' reached' : disclosingReached ? ' near' : '');
+  labelEl.textContent = `${cumulativeEmpathy} / 120`;
+  if (openReached) { stateEl.textContent = '● Open'; stateEl.className = 'behavior-state-badge open'; }
+  else if (disclosingReached) { stateEl.textContent = '● Disclosing'; stateEl.className = 'behavior-state-badge disclosing'; }
+  else { stateEl.textContent = '● Guarded'; stateEl.className = 'behavior-state-badge guarded'; }
+}
+
+// ── END SESSION ────────────────────────────────────────────────
+function endSession() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  const p = currentPersona;
+  const turns = Math.max(messageCount, 1);
+  const avgW = Math.round(cumulativeEmpathy / turns);
+  const erAvg = Math.min(2, Math.round(avgW * 0.1));
+  const inAvg = Math.min(2, Math.round(avgW * 0.1));
+  const rlAvg = Math.min(2, Math.round(avgW * 0.1));
+  const exAvg = Math.min(2, Math.round(avgW * 0.25));
+
+  document.getElementById('summarySubtitle').textContent = `Here's how your session went with ${p.name}`;
+  document.getElementById('summaryScoreCards').innerHTML = `
+    <div class="sumcard" style="background:#f0f5f0;border:1px solid #d0e4d2"><div class="sumcard-icon">💛</div><div class="sumcard-label">Emotional Reactions</div><div class="sumcard-score" style="color:var(--sage-dark)">${erAvg}<span class="sumcard-max">/2</span></div><div class="sumcard-level" style="color:var(--sage)">${erAvg>=2?'Strong':erAvg===1?'Developing':'Needs Work'}</div></div>
+    <div class="sumcard" style="background:#f0f5f0;border:1px solid #d0e4d2"><div class="sumcard-icon">🧠</div><div class="sumcard-label">Interpretations</div><div class="sumcard-score" style="color:var(--sage-dark)">${inAvg}<span class="sumcard-max">/2</span></div><div class="sumcard-level" style="color:var(--sage)">${inAvg>=2?'Strong':inAvg===1?'Developing':'Needs Work'}</div></div>
+    <div class="sumcard" style="background:#f0f5f0;border:1px solid #d0e4d2"><div class="sumcard-icon">🔍</div><div class="sumcard-label">Explorations <span style="font-size:0.65rem;font-weight:700;background:#fff3e0;color:#e65100;border:1px solid #ffcc80;border-radius:99px;padding:1px 5px;vertical-align:middle;">×3</span></div><div class="sumcard-score" style="color:var(--sage-dark)">${exAvg}<span class="sumcard-max">/2</span></div><div class="sumcard-level" style="color:var(--sage)">${exAvg>=2?'Strong':exAvg===1?'Developing':'Needs Work'}</div></div>
+    <div class="sumcard" style="background:#f0f5f0;border:1px solid #d0e4d2"><div class="sumcard-icon">🪞</div><div class="sumcard-label">Reflective Listening</div><div class="sumcard-score" style="color:var(--sage-dark)">${rlAvg}<span class="sumcard-max">/2</span></div><div class="sumcard-level" style="color:var(--sage)">${rlAvg>=2?'Complex':rlAvg===1?'Simple':'Non-Reflection'}</div></div>`;
+
+  const opened = disclosureMade || (!p.adaptive);
+  document.getElementById('summarySamStatus').innerHTML = opened
+    ? `<div class="sam-status-badge opened">✅ ${p.shortName} opened up — Trust established</div>`
+    : `<div class="sam-status-badge guarded">⚠️ ${p.shortName} remained guarded — Keep building trust</div>`;
+
+  showScreen('summaryScreen');
+  setTimeout(() => {
+    const isAlex = p.id.startsWith('alex');
+    const narratives = isAlex ? [
+      `<p class="summary-prose">You showed warmth and genuine curiosity in this session. With Alex, the core challenge is staying present while she elaborates — your instinct to reflect before redirecting is exactly right. Keep working on that balance.</p><p class="summary-prose">Explorations is weighted ×3, so invest in open questions that follow her exact words rather than your own agenda. When Alex gives you a thread, pull it gently — don't jump ahead.</p>`,
+      `<p class="summary-prose">This was a solid session. Alex's verbosity is a defense mechanism — the more she elaborates, the more she's covering something. You began to notice that. Keep leaning into moments where the words seem to be hiding something rather than revealing it.</p><p class="summary-prose">Work on complex reflections — restating Alex's words is good, but adding a layer of meaning she didn't quite say is what will help her feel truly understood.</p>`,
+    ] : [
+      `<p class="summary-prose">This was a meaningful session. You demonstrated genuine warmth and created a safe space. Your empathic responses, particularly around validating the difficulty of reaching out, showed real attunement.</p><p class="summary-prose">Areas to strengthen: try to name specific emotions more explicitly and push towards complex reflections. Your Explorations score carries the most weight, so keep those open questions coming.</p>`,
+      `<p class="summary-prose">You showed real effort in connecting, and the patient responded to your warmth. Your reflections were mostly simple — restating words accurately but not yet adding new insight. Aim for complex reflections that go a step further.</p><p class="summary-prose">Explorations is weighted ×3, so lean into open-ended questions that follow the patient's exact words. You're building good instincts — keep practicing the balance between reflecting and exploring.</p>`,
+    ];
+    document.getElementById('summaryNarrative').innerHTML = narratives[Math.floor(Math.random() * narratives.length)];
+  }, 2000);
+}
+
+// ── RESET ──────────────────────────────────────────────────────
+function resetEmpathy() {
+  cumulativeEmpathy = 0; disclosingReached = false; openReached = false; disclosureMade = false;
+  document.getElementById('empathyProgressFill120').style.width = '0%';
+  document.getElementById('empathyProgressLabel120').textContent = '0 / 120';
+  document.getElementById('behaviorStateLabel120').textContent = '● Guarded';
+  document.getElementById('behaviorStateLabel120').className = 'behavior-state-badge guarded';
+}
+
+function resetSession() {
+  const p = currentPersona;
+  cumulativeEmpathy = 0; disclosingReached = false; openReached = false;
+  disclosureMade = false; messageCount = 0;
+  document.getElementById('chatMessages').innerHTML = `
+    <div class="msg-group patient">
+      <div class="msg-avatar patient-av" style="background:${p.avatarGrad}">${p.initial}</div>
+      <div>
+        <div class="msg-bubble">${p.opening}</div>
+        <div class="msg-time">Just now</div>
+      </div>
+    </div>
+    <div class="typing-indicator" id="typingIndicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>`;
+  document.getElementById('waitingMsg').style.display = 'block';
+  document.getElementById('traineeSection').style.display = 'none';
+  document.getElementById('scale-empathy').textContent = '—';
+  document.getElementById('reason-empathy').textContent = 'Awaiting evaluation…';
+  document.getElementById('bar-empathy').style.width = '0%';
+  ['emotionalReactions','interpretations','explorations','reflectiveListening'].forEach(k => {
+    document.getElementById(`sub-score-${k}`).textContent = '—';
+    document.getElementById(`sub-bar-${k}`).style.width = '0%';
+    document.getElementById(`sub-reason-${k}`).textContent = '';
+  });
+  if (p.adaptive) {
+    document.getElementById('empathyProgressFill120').style.width = '0%';
+    document.getElementById('empathyProgressLabel120').textContent = '0 / 120';
+    document.getElementById('behaviorStateLabel120').textContent = '● Guarded';
+    document.getElementById('behaviorStateLabel120').className = 'behavior-state-badge guarded';
+    document.getElementById('behaviorBlock120').style.display = 'none';
+  }
+  if (timerInterval) clearInterval(timerInterval);
+  sessionSeconds = 0;
+  document.getElementById('timer').textContent = '00:00';
+  startTimer();
+}
+
+// ── UI HELPERS ─────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+  const el = document.getElementById(id);
+  el.style.display = ['appScreen','summaryScreen','personaScreen','authScreen','introScreen'].includes(id) ? 'flex' : 'flex';
+}
+
+function appendMessage(role, text) {
+  const p = currentPersona;
+  const container = document.getElementById('chatMessages');
+  const typing = document.getElementById('typingIndicator');
+  const isPatient = role === 'patient';
+  const group = document.createElement('div');
+  group.className = `msg-group ${role}`;
+  const time = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  group.innerHTML = `
+    <div class="msg-avatar ${isPatient ? 'patient-av' : 'trainee-av'}" ${isPatient ? `style="background:${p.avatarGrad}"` : ''}>${isPatient ? p.initial : 'T'}</div>
+    <div>
+      <div class="msg-bubble">${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <div class="msg-time">${time}</div>
+    </div>`;
+  container.insertBefore(group, typing);
+  scrollBottom();
+}
+
+function scrollBottom() {
+  const c = document.getElementById('chatMessages');
+  setTimeout(() => c.scrollTo({top:c.scrollHeight,behavior:'smooth'}), 50);
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function toggleCheck(input, id) {
+  document.getElementById(id).classList.toggle('done', input.checked);
+}
+</script>
+</body>
+</html>
